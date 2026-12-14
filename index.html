@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Binaural Focus + EMDR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #131a2a;
+      border: 1px solid #1e293b;
+      border-radius: 24px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+    .subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 28px; line-height: 1.5; }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      margin-bottom: 12px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; }
+    .btn-secondary { background: #1e293b; color: #cbd5e1; }
+    .btn-danger { background: #ef4444; color: #ffffff; }
+
+    #emdr-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #070a12;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 60px 20px 40px;
+      z-index: 10;
+    }
+
+    .emdr-header { text-align: center; }
+    .emdr-timer { font-size: 42px; font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
+    .emdr-guide { font-size: 15px; color: #94a3b8; margin-top: 8px; }
+
+    .emdr-track {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+    }
+
+    .emdr-ball {
+      position: absolute;
+      left: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.85);
+      will-change: transform;
+    }
+
+    .emdr-controls { display: flex; gap: 12px; width: 100%; max-width: 320px; }
+
+    #focus-screen { display: none; }
+    .freq-badge {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .pulse-circle {
+      width: 110px;
+      height: 110px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.4) 0%, rgba(59,130,246,0.05) 70%);
+      border: 2px solid #6366f1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: #c7d2fe;
+      animation: breathe 4s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .volume-box { margin: 20px 0 24px; text-align: left; }
+    .volume-box label { display: flex; justify-content: space-between; font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
+    input[type="range"] { width: 100%; accent-color: #6366f1; }
+    .hint { font-size: 12px; color: #64748b; margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+  <div id="home-screen" class="card">
+    <h1>Binaural Focus</h1>
+    <p class="subtitle">EMDR 눈 운동으로 긴장을 낮춘 뒤<br>400Hz / 410Hz 알파파 집중 모드로 진입합니다.</p>
+    <button class="btn btn-primary" onclick="startWithEMDR()">30초 EMDR 후 집중 시작</button>
+    <button class="btn btn-secondary" onclick="startBinauralDirectly()">바로 바이노럴 시작</button>
+    <p class="hint">🎧 이어폰 착용 필수 · 아이폰 무음 스위치 해제 권장</p>
+  </div>
+
+  <div id="emdr-screen">
+    <div class="emdr-header">
+      <div class="emdr-timer" id="emdr-timer">30</div>
+      <div class="emdr-guide">고개는 고정하고 눈동자로만 공을 따라가세요</div>
+    </div>
+
+    <div class="emdr-track" id="emdr-track">
+      <div class="emdr-ball" id="emdr-ball"></div>
+    </div>
+
+    <div class="emdr-controls">
+      <button class="btn btn-secondary" onclick="skipEMDR()">건너뛰기</button>
+      <button class="btn btn-danger" onclick="stopAll()">중지</button>
+    </div>
+  </div>
+
+  <div id="focus-screen" class="card">
+    <div class="freq-badge">10Hz 알파파 · 집중 모드</div>
+    <div class="pulse-circle">재생 중</div>
+    <p class="subtitle" style="margin-bottom: 12px;">좌측 400Hz · 우측 410Hz</p>
+
+    <div class="volume-box">
+      <label><span>볼륨</span><span id="vol-label">50%</span></label>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5" oninput="updateVolume(this.value)" />
+    </div>
+
+    <button class="btn btn-danger" onclick="stopAll()">집중 종료</button>
+  </div>
+
+  <script>
+    let audioCtx = null;
+    let oscLeft = null;
+    let oscRight = null;
+    let masterGain = null;
+
+    let emdrInterval = null;
+    let animFrameId = null;
+    let isPlayingAudio = false;
+
+    function prepareAudio(initialVolume) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) {
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      stopOscillators();
+
+      masterGain = audioCtx.createGain();
+      // 0이 아닌 미세한 값(0.0001)으로 유지해야 iOS 사파리가 30초 동안 오디오를 끊지 않음
+      masterGain.gain.value = initialVolume;
+      masterGain.connect(audioCtx.destination);
+
+      oscLeft = audioCtx.createOscillator();
+      oscRight = audioCtx.createOscillator();
+      oscLeft.type = 'sine';
+      oscRight.type = 'sine';
+      oscLeft.frequency.value = 400;
+      oscRight.frequency.value = 410;
+
+      if (audioCtx.createStereoPanner) {
+        const panLeft = audioCtx.createStereoPanner();
+        const panRight = audioCtx.createStereoPanner();
+        panLeft.pan.value = -1; // 왼쪽 귀
+        panRight.pan.value = 1; // 오른쪽 귀
+
+        oscLeft.connect(panLeft);
+        panLeft.connect(masterGain);
+
+        oscRight.connect(panRight);
+        panRight.connect(masterGain);
+      } else {
+        oscLeft.connect(masterGain);
+        oscRight.connect(masterGain);
+      }
+
+      oscLeft.start();
+      oscRight.start();
+      isPlayingAudio = true;
+    }
+
+    function stopOscillators() {
+      if (oscLeft) { try { oscLeft.stop(); oscLeft.disconnect(); } catch(e){} oscLeft = null; }
+      if (oscRight) { try { oscRight.stop(); oscRight.disconnect(); } catch(e){} oscRight = null; }
+      if (masterGain) { try { masterGain.disconnect(); } catch(e){} masterGain = null; }
+      isPlayingAudio = false;
+    }
+
+    function applyTargetVolume() {
+      if (!masterGain || !audioCtx) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const targetVol = parseFloat(document.getElementById('volume-slider').value);
+      masterGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.15);
+    }
+
+    function updateVolume(val) {
+      document.getElementById('vol-label').textContent = Math.round(val * 100) + '%';
+      if (masterGain && audioCtx && isPlayingAudio) {
+        masterGain.gain.setTargetAtTime(parseFloat(val), audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function startWithEMDR() {
+      prepareAudio(0.0001);
+
+      document.getElementById('home-screen').style.display = 'none';
+      document.getElementById('emdr-screen').style.display = 'flex';
+
+      let timeLeft = 30;
+      const timerEl = document.getElementById('emdr-timer');
+      timerEl.textContent = timeLeft;
+
+      startBallAnimation();
+
+      emdrInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          finishEMDRAndStartFocus();
+        }
+      }, 1000);
+    }
+
+    function startBallAnimation() {
+      const track = document.getElementById('emdr-track');
+      const ball = document.getElementById('emdr-ball');
+      const startTime = performance.now();
+      const speed = 0.0022;
+
+      function animate(now) {
+        const maxTravel = track.clientWidth - ball.clientWidth;
+        const elapsed = now - startTime;
+        const progress = (Math.sin(elapsed * speed - Math.PI / 2) + 1) / 2;
+        ball.style.transform = `translateX(${progress * maxTravel}px)`;
+        animFrameId = requestAnimationFrame(animate);
+      }
+      animFrameId = requestAnimationFrame(animate);
+    }
+
+    function clearEMDR() {
+      if (emdrInterval) { clearInterval(emdrInterval); emdrInterval = null; }
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+      document.getElementById('emdr-screen').style.display = 'none';
+    }
+
+    function finishEMDRAndStartFocus() {
+      clearEMDR();
+      document.getElementById('focus-screen').style.display = 'block';
+      applyTargetVolume();
+    }
+
+    function skipEMDR() {
+      finishEMDRAndStartFocus();
+    }
+
+    function startBinauralDirectly() {
+      const targetVol = parseFloat(document.getElementById('volume-slider').value);
+      prepareAudio(targetVol);
+      document.getElementById('home-screen').style.display = 'none';
+      document.getElementById('focus-screen').style.display = 'block';
+    }
+
+    function stopAll() {
+      clearEMDR();
+      stopOscillators();
+      document.getElementById('focus-screen').style.display = 'none';
+      document.getElementById('home-screen').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
